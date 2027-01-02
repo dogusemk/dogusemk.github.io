@@ -1,0 +1,169 @@
+# DEMK yönetim paneli (Sveltia CMS)
+backend:
+  name: github
+  repo: dogusemk/demk-web
+  branch: main
+
+locale: tr
+app_title: DEMK yönetim paneli
+logo:
+  src: /marka/demk-logo.svg
+show_preview_links: false
+
+media_folder: dergiler
+public_folder: /dergiler
+media_libraries:
+  default:
+    config:
+      max_file_size: 41943040
+
+slug:
+  encoding: ascii
+  clean_accents: true
+  transliterate_locale: tr
+
+editor:
+  preview: false
+  assistant: false
+
+output:
+  omit_empty_optional_fields: true
+  json:
+    indent_style: space
+    indent_size: 2
+
+collections:
+  - name: etkinlikler
+    label: Etkinlikler
+    label_singular: Etkinlik
+    icon: event
+    description: Tarihi gelmemiş etkinlikler sitede “yaklaşan”, geçmiş olanlar listede görünür. Teknik gezi sayısı kendiliğinden artar.
+    folder: src/content/etkinlikler
+    extension: json
+    format: json
+    create: true
+    slug: "{{tarih | date('YYYY')}}-{{ad}}"
+    identifier_field: ad
+    summary: "{{ad}} ({{tarih | date('DD.MM.YYYY')}})"
+    sortable_fields:
+      fields: [tarih, ad]
+      default: { field: tarih, direction: descending }
+    fields:
+      - { name: ad, label: Etkinliğin adı, widget: string, hint: 'Örnek: 20. Sektör' }
+      - { name: tarih, label: Tarih, widget: datetime, type: date, format: YYYY-MM-DD, hint: Birden fazla gün sürüyorsa ilk gün }
+      - { name: bitis, label: Son gün, widget: datetime, type: date, format: YYYY-MM-DD, required: false, hint: Tek günlük etkinlikte boş bırakın }
+      - name: tur
+        label: Türü
+        widget: select
+        options:
+          - { label: Teknik gezi, value: gezi }
+          - { label: Eğitim, value: egitim }
+          - { label: Rota ya da Sektör etkinliği, value: etkinlik }
+          - { label: Zirve, value: zirve }
+          - { label: Sosyal sorumluluk projesi, value: proje }
+      - name: ekip
+        label: Düzenleyen ekip
+        widget: select
+        multiple: true
+        min: 1
+        hint: Zirve için Rota ve Sektör’ü birlikte seçin
+        options: [Sosyal Sorumluluk, Rota, Teknik Gezi ve Eğitim, Sektör, YoungIE]
+      - { name: aciklama, label: Kısa açıklama, widget: text, required: false, hint: Bir iki cümle yeterli }
+      - name: konusmacilar
+        label: Konuşmacılar
+        label_singular: Konuşmacı
+        widget: list
+        required: false
+        collapsed: true
+        summary: '{{ad}}, {{unvan}}'
+        fields:
+          - { name: ad, label: Adı soyadı, widget: string }
+          - { name: unvan, label: Görevi ve şirketi, widget: string, required: false }
+
+  - name: dergiler
+    label: YoungIE dergisi
+    label_singular: Dergi sayısı
+    icon: menu_book
+    description: En yeni tarihli sayı ana sayfada öne çıkar, eskiler altında listelenir.
+    folder: src/content/dergiler
+    extension: json
+    format: json
+    create: true
+    slug: '{{ad}}'
+    identifier_field: ad
+    summary: '{{ad}}'
+    media_folder: /dergiler
+    public_folder: /dergiler
+    fields:
+      - { name: ad, label: Sayının adı, widget: string, hint: 'Örnek: YoungIE 2027' }
+      - { name: donem, label: Dönem, widget: string, required: false, hint: 'Örnek: 2026-2027 Bahar' }
+      - { name: tarih, label: Yayın tarihi, widget: datetime, type: date, format: YYYY-MM-DD }
+      - { name: pdf, label: Derginin PDF dosyası, widget: file, accept: .pdf, hint: En fazla 40 MB. Site sayfaları kendisi hazırlar. }
+      - name: icindekiler
+        label: İçindekiler
+        label_singular: Başlık
+        widget: list
+        required: false
+        collapsed: true
+        summary: '{{sayfa}}: {{baslik}}'
+        hint: İsterseniz boş bırakın. Sayfa numarası, PDF’teki sıradır; kapak 1. sayfadır.
+        fields:
+          - { name: sayfa, label: Sayfa, widget: number, value_type: int, min: 1 }
+          - { name: baslik, label: Başlık, widget: string }
+
+singletons:
+  - name: ekipler
+    label: Ekipler ve yönetim
+    icon: groups
+    file: src/data/ekipler.json
+    fields:
+      - name: ekipler
+        label: Ekipler
+        label_singular: Ekip
+        widget: list
+        collapsed: true
+        allow_add: false
+        allow_remove: false
+        allow_duplicate: false
+        allow_reorder: false
+        summary: '{{ad}}'
+        fields:
+          - { name: ad, label: Ekip, widget: string, readonly: true }
+          - name: aciklama
+            label: Tanıtım yazısı
+            label_singular: Paragraf
+            widget: list
+            hint: Her dönem değiştirmek gerekmesin diye tarih ve dönem yazmayın
+            field: { name: paragraf, label: Paragraf, widget: text }
+          - name: liderler
+            label: Ekip liderleri
+            hint: Yönetim kurulu bölümünde de görünürler
+            label_singular: Lider
+            widget: list
+            field: { name: lider, label: Adı soyadı, widget: string }
+      - name: yonetim
+        label: Yönetim kurulu (ekip liderleri dışındakiler)
+        label_singular: Kişi
+        hint: Ekip liderlerini buraya eklemeyin, sitede kendiliğinden eklenirler
+        widget: list
+        collapsed: true
+        summary: '{{ad}}, {{gorev}}'
+        fields:
+          - { name: ad, label: Adı soyadı, widget: string }
+          - { name: gorev, label: Görevi, widget: string }
+  - name: uyeler
+    label: Üye sayıları
+    icon: bar_chart
+    file: src/data/uyeler.json
+    fields:
+      - { name: not, label: Not, widget: hidden, required: false }
+      - { name: yaklasik, label: Sayılar yaklaşık, widget: boolean, required: false, hint: Kesin sayıları girince kapatın }
+      - name: yillar
+        label: Yıllar
+        label_singular: Yıl
+        widget: list
+        collapsed: true
+        summary: '{{donem}}: {{uye}} üye'
+        fields:
+          - { name: donem, label: Dönem, widget: string, pattern: ['^\d{4}-\d{4}$', '2026-2027 biçiminde yazın'] }
+          - { name: uye, label: Üye sayısı, widget: number, value_type: int, min: 0 }
